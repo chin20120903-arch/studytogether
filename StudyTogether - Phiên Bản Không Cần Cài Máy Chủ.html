@@ -1,0 +1,1705 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudyTogether - Đồng Bộ Lịch Học & Nhóm Môn Học</title>
+    <!-- Tải Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tải Font Inter & Lucide Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .schedule-cell {
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+            user-select: none;
+        }
+        .schedule-cell:active {
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-800 antialiased selection:bg-indigo-500 selection:text-white">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+    <!-- Màn hình Loading khởi tạo -->
+    <div id="loading-screen" class="fixed inset-0 bg-white/90 backdrop-blur-sm z-50 flex flex-col items-center justify-center p-4">
+        <div class="w-12 h-12 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mb-4"></div>
+        <h2 class="text-lg font-bold text-slate-800">Đang khởi động StudyTogether...</h2>
+        <p class="text-sm text-slate-500 mt-1 text-center">Vui lòng đợi trong giây lát</p>
+    </div>
+
+    <!-- =====================================================================
+         MÀN HÌNH 1: CỔNG VÀO (TẠO NHÓM HOẶC THAM GIA QUA MÃ MỜI)
+         ===================================================================== -->
+    <div id="landing-view" class="hidden flex-1 flex flex-col justify-center items-center p-4 sm:p-6 bg-gradient-to-br from-indigo-50 via-white to-sky-50">
+        <div class="max-w-md w-full bg-white rounded-3xl shadow-xl shadow-indigo-100/50 border border-slate-100 p-6 sm:p-8">
+            <div class="flex flex-col items-center text-center mb-8">
+                <div class="w-14 h-14 bg-indigo-600 text-white rounded-2xl flex items-center justify-center shadow-lg shadow-indigo-200 mb-4">
+                    <i data-lucide="users" class="w-7 h-7"></i>
+                </div>
+                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">StudyTogether</h1>
+                <p class="text-sm text-slate-500 mt-2">Tìm bạn học chung môn & Tối ưu lịch họp nhóm tự động theo thời gian thực</p>
+            </div>
+
+            <div class="mb-6">
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">1. Tên hiển thị của bạn</label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                        <i data-lucide="user" class="w-5 h-5"></i>
+                    </div>
+                    <input type="text" id="input-user-name" placeholder="Ví dụ: Minh Anh, Tuấn Kiệt..." 
+                        class="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl mb-6">
+                <button id="tab-btn-join" onclick="switchLandingTab('join')" class="py-2.5 text-sm font-semibold rounded-lg bg-white text-indigo-600 shadow-sm transition-all">
+                    Tham gia nhóm
+                </button>
+                <button id="tab-btn-create" onclick="switchLandingTab('create')" class="py-2.5 text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all">
+                    Tạo nhóm mới
+                </button>
+            </div>
+
+            <div id="form-join-room" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">2. Nhập Mã Phòng (Room Code)</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                            <i data-lucide="hash" class="w-5 h-5"></i>
+                        </div>
+                        <input type="text" id="input-room-code" placeholder="Nhập mã 6 ký tự (VD: K24CNTT)" maxlength="12"
+                            class="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold uppercase tracking-wider focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all">
+                    </div>
+                </div>
+                <button onclick="handleJoinRoom()" class="w-full py-3.5 px-4 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold rounded-xl shadow-lg shadow-indigo-200 flex items-center justify-center gap-2 transition-all">
+                    <span>Vào Phòng Học Nhóm</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div id="form-create-room" class="hidden space-y-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">2. Đặt Tên Nhóm Học Tập</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                            <i data-lucide="sparkles" class="w-5 h-5"></i>
+                        </div>
+                        <input type="text" id="input-room-name" placeholder="VD: Nhóm Ôn Thi HK1, Team BTL Web..." 
+                            class="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all">
+                    </div>
+                </div>
+                <button onclick="handleCreateRoom()" class="w-full py-3.5 px-4 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-semibold rounded-xl shadow-lg shadow-emerald-200 flex items-center justify-center gap-2 transition-all">
+                    <i data-lucide="plus-circle" class="w-5 h-5"></i>
+                    <span>Tạo Nhóm & Lấy Link Mời</span>
+                </button>
+            </div>
+
+            <div class="mt-6 pt-5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
+                <span class="flex items-center gap-1.5">
+                    <span id="sync-dot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span id="sync-status-text">Sẵn sàng đồng bộ nhóm qua Link</span>
+                </span>
+                <span id="device-id-badge" class="font-mono">ID: ...</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MÀN HÌNH 2: KHÔNG GIAN LÀM VIỆC NHÓM (DASHBOARD CHÍNH)
+         ===================================================================== -->
+    <div id="dashboard-view" class="hidden flex-1 flex flex-col">
+        <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 bg-indigo-600 text-white rounded-xl flex items-center justify-center shrink-0 shadow-sm">
+                        <i data-lucide="book-open" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <h1 id="header-room-name" class="text-base sm:text-lg font-bold text-slate-900 truncate">Đang tải tên nhóm...</h1>
+                            <span id="header-room-code" class="px-2 py-0.5 text-xs font-mono font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-md shrink-0">------</span>
+                        </div>
+                        <p class="text-xs text-slate-500 flex items-center gap-1.5 truncate">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                            <span>Xin chào, <strong id="header-user-name" class="text-slate-700">...</strong></span>
+                            <span>•</span>
+                            <span id="header-member-count">0 thành viên</span>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                    <button onclick="copyInviteLink()" class="px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold rounded-xl shadow-sm flex items-center gap-1.5 transition-all">
+                        <i data-lucide="share-2" class="w-4 h-4"></i>
+                        <span class="hidden sm:inline">Gửi Link Đồng Bộ Nhóm</span>
+                        <span class="sm:hidden">Gửi Link</span>
+                    </button>
+                    <button onclick="openEditProfileModal()" title="Đổi tên hiển thị" class="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition-all">
+                        <i data-lucide="user-cog" class="w-5 h-5"></i>
+                    </button>
+                    <button onclick="leaveRoom()" title="Rời phòng / Đổi nhóm khác" class="p-2 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-xl transition-all">
+                        <i data-lucide="log-out" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-slate-100 overflow-x-auto">
+                <nav class="flex space-x-2 sm:space-x-6 py-2" aria-label="Tabs">
+                    <button onclick="switchMainTab('subjects')" id="nav-tab-subjects" class="nav-tab-btn px-3 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 whitespace-nowrap bg-indigo-600 text-white shadow-sm transition-all">
+                        <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+                        <span>1. Môn Học & Nhóm Chung</span>
+                        <span id="badge-common-subjects" class="ml-1 px-1.5 py-0.2 text-xs bg-white/20 text-white rounded-full">0</span>
+                    </button>
+                    <button onclick="switchMainTab('schedule')" id="nav-tab-schedule" class="nav-tab-btn px-3 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 whitespace-nowrap text-slate-600 hover:bg-slate-100 transition-all">
+                        <i data-lucide="calendar-off" class="w-4 h-4"></i>
+                        <span>2. Khai Báo Giờ Bận</span>
+                    </button>
+                    <button onclick="switchMainTab('optimize')" id="nav-tab-optimize" class="nav-tab-btn px-3 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 whitespace-nowrap text-slate-600 hover:bg-slate-100 transition-all">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        <span>3. Tối Ưu Lịch & Chốt Họp</span>
+                        <span id="badge-pinned-meetings" class="ml-1 px-1.5 py-0.2 text-xs bg-amber-100 text-amber-800 rounded-full">0</span>
+                    </button>
+                </nav>
+            </div>
+        </header>
+
+        <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div id="pinned-meetings-banner" class="hidden mb-6 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-4 shadow-sm">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-2 text-amber-900 font-bold text-sm sm:text-base">
+                        <i data-lucide="pin" class="w-5 h-5 text-amber-600"></i>
+                        <span>Bảng Thông Báo Lịch Họp Nhóm Đã Chốt</span>
+                    </div>
+                    <span class="text-xs font-medium text-amber-700 bg-amber-100 px-2.5 py-1 rounded-full">Đồng bộ cả nhóm</span>
+                </div>
+                <div id="pinned-meetings-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+            </div>
+
+            <!-- TAB 1: QUẢN LÝ MÔN HỌC & THỐNG KÊ MÔN CHUNG -->
+            <section id="section-subjects" class="space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <div class="lg:col-span-5 space-y-6">
+                        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                            <div class="flex items-center justify-between mb-4">
+                                <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+                                    <i data-lucide="book-plus" class="w-5 h-5 text-indigo-600"></i>
+                                    <span>Môn Học Của Bạn Kỳ Này</span>
+                                </h2>
+                                <span id="my-subject-count" class="text-xs font-semibold px-2.5 py-1 bg-slate-100 text-slate-600 rounded-full">0 môn</span>
+                            </div>
+                            <p class="text-xs text-slate-500 mb-4">Nhập tên các môn bạn đang học để hệ thống tự động ghép cặp với các thành viên khác trong nhóm.</p>
+                            
+                            <form onsubmit="handleAddSubject(event)" class="flex gap-2 mb-4">
+                                <input type="text" id="input-new-subject" placeholder="VD: Giải tích 1, Cấu trúc dữ liệu..." 
+                                    class="flex-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all">
+                                <button type="submit" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl shadow-sm flex items-center gap-1.5 shrink-0 transition-all">
+                                    <i data-lucide="plus" class="w-4 h-4"></i>
+                                    <span>Thêm</span>
+                                </button>
+                            </form>
+
+                            <div id="suggested-subjects-box" class="hidden mb-4 p-3 bg-indigo-50/70 rounded-xl border border-indigo-100">
+                                <p class="text-xs font-semibold text-indigo-800 mb-2 flex items-center gap-1">
+                                    <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+                                    <span>Môn các bạn trong nhóm đã nhập (bấm để thêm nhanh):</span>
+                                </p>
+                                <div id="suggested-subjects-list" class="flex flex-wrap gap-1.5"></div>
+                            </div>
+
+                            <div id="my-subjects-list" class="flex flex-wrap gap-2"></div>
+                        </div>
+
+                        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                            <h3 class="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
+                                <i data-lucide="users" class="w-5 h-5 text-emerald-600"></i>
+                                <span>Thành Viên Trong Nhóm</span>
+                            </h3>
+                            <div id="members-list" class="space-y-3"></div>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-7">
+                        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 h-full">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5 pb-4 border-b border-slate-100">
+                                <div>
+                                    <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+                                        <i data-lucide="layers" class="w-5 h-5 text-indigo-600"></i>
+                                        <span>Thống Kê Môn Học Chung (Từ 2 người trở lên)</span>
+                                    </h2>
+                                    <p class="text-xs text-slate-500 mt-1">Tự động gom nhóm các bạn học cùng môn để dễ lập nhóm ôn thi, làm bài tập lớn.</p>
+                                </div>
+                            </div>
+
+                            <div id="common-subjects-container" class="space-y-4"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 2: KHAI BÁO GIỜ BẬN -->
+            <section id="section-schedule" class="hidden space-y-6">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
+                        <div>
+                            <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+                                <i data-lucide="calendar-clock" class="w-5 h-5 text-indigo-600"></i>
+                                <span>Lưới Khai Báo Giờ Bận Cá Nhân</span>
+                            </h2>
+                            <p class="text-xs sm:text-sm text-slate-500 mt-1">
+                                Nhấn vào từng ô để đánh dấu khung giờ bạn <strong class="text-rose-600">BẬN</strong>. Các ô màu xanh là giờ bạn <strong class="text-emerald-600">RẢNH</strong>.
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 shrink-0">
+                            <button onclick="clearMyBusySlots()" class="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl flex items-center gap-1.5 transition-all">
+                                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                                <span>Đặt lại tất cả rảnh</span>
+                            </button>
+                            <button onclick="switchMainTab('optimize')" class="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm flex items-center gap-1.5 transition-all">
+                                <span>Xem giờ rảnh chung</span>
+                                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-4 mb-4 p-3 bg-slate-50 rounded-xl border border-slate-100 text-xs font-medium">
+                        <div class="flex items-center gap-2">
+                            <span class="w-4 h-4 rounded bg-emerald-50 border border-emerald-300 inline-block"></span>
+                            <span class="text-slate-700">Bạn đang RẢNH (Có thể họp)</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-4 h-4 rounded bg-rose-500 border border-rose-600 inline-block"></span>
+                            <span class="text-slate-700">Bạn đang BẬN (Không thể họp)</span>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto pb-2">
+                        <table class="w-full min-w-[680px] border-collapse">
+                            <thead>
+                                <tr>
+                                    <th class="p-3 text-left text-xs font-bold uppercase tracking-wider text-slate-500 bg-slate-50 rounded-tl-xl border-b border-slate-200 w-36">Ca / Khung giờ</th>
+                                    <th class="p-3 text-center text-xs font-bold uppercase text-slate-700 bg-slate-50 border-b border-slate-200">Thứ 2</th>
+                                    <th class="p-3 text-center text-xs font-bold uppercase text-slate-700 bg-slate-50 border-b border-slate-200">Thứ 3</th>
+                                    <th class="p-3 text-center text-xs font-bold uppercase text-slate-700 bg-slate-50 border-b border-slate-200">Thứ 4</th>
+                                    <th class="p-3 text-center text-xs font-bold uppercase text-slate-700 bg-slate-50 border-b border-slate-200">Thứ 5</th>
+                                    <th class="p-3 text-center text-xs font-bold uppercase text-slate-700 bg-slate-50 border-b border-slate-200">Thứ 6</th>
+                                    <th class="p-3 text-center text-xs font-bold uppercase text-indigo-700 bg-indigo-50/50 border-b border-slate-200">Thứ 7</th>
+                                    <th class="p-3 text-center text-xs font-bold uppercase text-indigo-700 bg-indigo-50/50 rounded-tr-xl border-b border-slate-200">Chủ Nhật</th>
+                                </tr>
+                            </thead>
+                            <tbody id="personal-schedule-tbody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 3: TỐI ƯU THỜI KHÓA BIỂU & TÌM GIỜ RẢNH CHUNG -->
+            <section id="section-optimize" class="hidden space-y-6">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+                                <i data-lucide="wand-2" class="w-5 h-5 text-indigo-600"></i>
+                                <span>Tối Ưu Thời Khóa Biểu & Tìm Giờ Vàng</span>
+                            </h2>
+                            <p class="text-xs sm:text-sm text-slate-500 mt-1">
+                                Lọc theo toàn bộ nhóm hoặc chỉ những thành viên học chung một môn học cụ thể để tìm giờ họp lý tưởng nhất.
+                            </p>
+                        </div>
+
+                        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 min-w-[280px]">
+                            <div class="relative flex-1">
+                                <select id="filter-subject-select" onchange="renderOptimizationView()" 
+                                    class="w-full appearance-none pl-4 pr-10 py-2.5 bg-indigo-50 border border-indigo-200 text-indigo-900 font-semibold text-sm rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+                                    <option value="ALL">👥 Tất cả thành viên trong phòng</option>
+                                </select>
+                                <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-indigo-600">
+                                    <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center gap-2">
+                        <span class="text-xs font-semibold text-slate-500">Đang xét lịch của (<span id="filtered-member-count">0</span> người):</span>
+                        <div id="filtered-members-pills" class="flex flex-wrap gap-1.5"></div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="award" class="w-5 h-5 text-amber-500"></i>
+                            <span>Đề Xuất Khung Giờ Họp Tối Ưu Nhất</span>
+                        </h3>
+                        <span class="text-xs text-slate-500">Xếp hạng theo số người rảnh</span>
+                    </div>
+
+                    <div id="golden-slots-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                                <i data-lucide="grid" class="w-5 h-5 text-emerald-600"></i>
+                                <span>Bản Đồ Nhiệt Giờ Rảnh Chung Cả Tuần</span>
+                            </h3>
+                            <p class="text-xs text-slate-500 mt-0.5">Bấm vào bất kỳ ô nào để xem chi tiết ai rảnh, ai bận và chốt lịch họp ngay.</p>
+                        </div>
+                        <div class="flex items-center gap-2 text-xs font-medium">
+                            <span class="px-2 py-1 rounded bg-emerald-500 text-white">100% Rảnh</span>
+                            <span class="px-2 py-1 rounded bg-emerald-100 text-emerald-800">Đa số rảnh</span>
+                            <span class="px-2 py-1 rounded bg-slate-100 text-slate-500">Ít người rảnh</span>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto pb-2">
+                        <table class="w-full min-w-[680px] border-collapse">
+                            <thead>
+                                <tr>
+                                    <th class="p-3 text-left text-xs font-bold uppercase tracking-wider text-slate-500 bg-slate-50 rounded-tl-xl border-b border-slate-200 w-36">Ca / Khung giờ</th>
+                                    <th class="p-3 text-center text-xs font-bold uppercase text-slate-700 bg-slate-50 border-b border-slate-200">Thứ 2</th>
+                                    <th class="p-3 text-center text-xs font-bold uppercase text-slate-700 bg-slate-50 border-b border-slate-200">Thứ 3</th>
+                                    <th class="p-3 text-center text-xs font-bold uppercase text-slate-700 bg-slate-50 border-b border-slate-200">Thứ 4</th>
+                                    <th class="p-3 text-center text-xs font-bold uppercase text-slate-700 bg-slate-50 border-b border-slate-200">Thứ 5</th>
+                                    <th class="p-3 text-center text-xs font-bold uppercase text-slate-700 bg-slate-50 border-b border-slate-200">Thứ 6</th>
+                                    <th class="p-3 text-center text-xs font-bold uppercase text-indigo-700 bg-indigo-50/50 border-b border-slate-200">Thứ 7</th>
+                                    <th class="p-3 text-center text-xs font-bold uppercase text-indigo-700 bg-indigo-50/50 rounded-tr-xl border-b border-slate-200">Chủ Nhật</th>
+                                </tr>
+                            </thead>
+                            <tbody id="group-heatmap-tbody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- MODAL CHI TIẾT KHUNG GIỜ & CHỐT LỊCH HỌP NHÓM -->
+    <div id="slot-detail-modal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Chi tiết khung giờ</span>
+                    <h3 id="modal-slot-title" class="text-lg font-bold text-slate-900 mt-0.5">Thứ 2 • Sáng (7h - 9h)</h3>
+                </div>
+                <button onclick="closeSlotModal()" class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="py-4 space-y-4">
+                <div>
+                    <p class="text-xs font-bold text-emerald-700 uppercase mb-2 flex items-center gap-1.5">
+                        <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                        <span>Thành viên RẢNH (<span id="modal-free-count">0</span>):</span>
+                    </p>
+                    <div id="modal-free-list" class="flex flex-wrap gap-1.5"></div>
+                </div>
+
+                <div>
+                    <p class="text-xs font-bold text-rose-600 uppercase mb-2 flex items-center gap-1.5">
+                        <i data-lucide="x-circle" class="w-4 h-4"></i>
+                        <span>Thành viên BẬN (<span id="modal-busy-count">0</span>):</span>
+                    </p>
+                    <div id="modal-busy-list" class="flex flex-wrap gap-1.5"></div>
+                </div>
+
+                <div class="pt-3 border-t border-slate-100">
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Nội dung / Môn học cần họp nhóm:</label>
+                    <input type="text" id="input-meeting-note" placeholder="VD: Họp nhóm BTL Cấu trúc dữ liệu (Online Meet)" 
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button onclick="closeSlotModal()" class="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">Đóng</button>
+                <button onclick="confirmPinMeeting()" class="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm flex items-center gap-1.5">
+                    <i data-lucide="pin" class="w-4 h-4"></i>
+                    <span>Chốt Lịch Lên Bảng Thông Báo</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL ĐỔI TÊN HIỂN THỊ CÁ NHÂN -->
+    <div id="edit-profile-modal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-100">
+            <h3 class="text-lg font-bold text-slate-900 mb-1">Cập nhật tên hiển thị</h3>
+            <p class="text-xs text-slate-500 mb-4">Tên mới sẽ được đồng bộ ngay cho các thành viên khác thấy.</p>
+            <input type="text" id="input-edit-name" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 mb-4">
+            <div class="flex justify-end gap-2">
+                <button onclick="closeEditProfileModal()" class="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">Hủy</button>
+                <button onclick="saveEditedProfile()" class="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl">Lưu thay đổi</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         LOGIC ỨNG DỤNG & ĐỒNG BỘ TỰ ĐỘNG QUA URL / CLOUD KHÔNG CẦN CẤU HÌNH
+         ===================================================================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, collection, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const DAYS = [
+            { id: 'T2', label: 'Thứ 2' },
+            { id: 'T3', label: 'Thứ 3' },
+            { id: 'T4', label: 'Thứ 4' },
+            { id: 'T5', label: 'Thứ 5' },
+            { id: 'T6', label: 'Thứ 6' },
+            { id: 'T7', label: 'Thứ 7' },
+            { id: 'CN', label: 'Chủ Nhật' }
+        ];
+
+        const SHIFTS = [
+            { id: 'S1', name: 'Sáng 1', time: '7h - 9h' },
+            { id: 'S2', name: 'Sáng 2', time: '9h - 11h' },
+            { id: 'C1', name: 'Chiều 1', time: '13h - 15h' },
+            { id: 'C2', name: 'Chiều 2', time: '15h - 17h' },
+            { id: 'T1', name: 'Tối 1', time: '18h - 20h' },
+            { id: 'T2', name: 'Tối 2', time: '20h - 22h' }
+        ];
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'studytogether-public';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+        let app, auth, db;
+        let isServerlessMode = false;
+        let currentUser = null;
+        let currentRoomCode = null;
+        let currentRoomData = null;
+        let membersMap = {};
+        let pinnedMeetings = [];
+        
+        let unsubRoom = null;
+        let unsubMembers = null;
+        let unsubMeetings = null;
+        let selectedSlotForModal = null;
+
+        // Hàm nén/giải nén dữ liệu nhóm vào URL để đồng bộ 0-cài-đặt khi host tĩnh
+        function encodeRoomStateToHash() {
+            try {
+                const payload = {
+                    r: currentRoomData,
+                    m: membersMap,
+                    p: pinnedMeetings
+                };
+                const jsonStr = JSON.stringify(payload);
+                return btoa(unescape(encodeURIComponent(jsonStr)));
+            } catch (e) {
+                return '';
+            }
+        }
+
+        function decodeRoomStateFromHash(hashStr) {
+            try {
+                if (!hashStr) return null;
+                const jsonStr = decodeURIComponent(escape(atob(hashStr)));
+                return JSON.parse(jsonStr);
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function mergeIncomingHashData(incomingData) {
+            if (!incomingData || !incomingData.r) return;
+            const code = incomingData.r.code;
+            const storageKey = `st_room_${code}`;
+            const localData = JSON.parse(localStorage.getItem(storageKey) || '{"r":null,"m":{},"p":[]}');
+            
+            const mergedMembers = { ...(incomingData.m || {}), ...(localData.m || {}) };
+            // Giữ bản cập nhật mới nhất của từng thành viên
+            Object.keys(incomingData.m || {}).forEach(uid => {
+                const incM = incomingData.m[uid];
+                const locM = localData.m?.[uid];
+                if (!locM || (incM.ts || 0) > (locM.ts || 0)) {
+                    mergedMembers[uid] = incM;
+                }
+            });
+
+            const meetingMap = new Map();
+            [...(incomingData.p || []), ...(localData.p || [])].forEach(mt => meetingMap.set(mt.id, mt));
+            const mergedMeetings = Array.from(meetingMap.values());
+
+            localStorage.setItem(storageKey, JSON.stringify({
+                r: incomingData.r,
+                m: mergedMembers,
+                p: mergedMeetings
+            }));
+        }
+
+        async function initApp() {
+            lucide.createIcons();
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+            const sharedDataEncoded = hashParams.get('data');
+            const decodedShare = decodeRoomStateFromHash(sharedDataEncoded);
+            if (decodedShare) {
+                mergeIncomingHashData(decodedShare);
+            }
+
+            if (!firebaseConfig) {
+                isServerlessMode = true;
+                let localUid = localStorage.getItem('st_local_uid');
+                if (!localUid) {
+                    localUid = 'u_' + Math.random().toString(36).substring(2, 9);
+                    localStorage.setItem('st_local_uid', localUid);
+                }
+                currentUser = { uid: localUid };
+                document.getElementById('device-id-badge').textContent = `ID: ${currentUser.uid.slice(0, 6)}`;
+                document.getElementById('loading-screen').classList.add('hidden');
+
+                const savedName = localStorage.getItem('st_user_name') || '';
+                if (savedName) {
+                    document.getElementById('input-user-name').value = savedName;
+                }
+
+                const targetRoomCode = (decodedShare?.r?.code || urlParams.get('room') || localStorage.getItem('st_last_room') || '').trim().toUpperCase();
+                if (targetRoomCode) {
+                    document.getElementById('input-room-code').value = targetRoomCode;
+                    switchLandingTab('join');
+                    if (savedName) {
+                        enterServerlessRoom(targetRoomCode, decodedShare?.r?.name || `Nhóm ${targetRoomCode}`, savedName);
+                        if (decodedShare) {
+                            showToast('Đã đồng bộ dữ liệu nhóm từ link của bạn bè!', 'success');
+                        }
+                        return;
+                    } else if (decodedShare) {
+                        showToast(`Bạn được mời vào "${decodedShare.r.name}". Nhập tên để tham gia ngay!`, 'info');
+                    }
+                }
+                showLandingView();
+                return;
+            }
+
+            try {
+                app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                currentUser = auth.currentUser;
+                document.getElementById('device-id-badge').textContent = `ID: ${currentUser.uid.slice(0, 6)}`;
+
+                const roomFromUrl = urlParams.get('room')?.trim().toUpperCase();
+                const userProfileRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'profile', 'info');
+                const userProfileSnap = await getDoc(userProfileRef);
+
+                let savedName = '';
+                let lastRoomCode = '';
+
+                if (userProfileSnap.exists()) {
+                    const profile = userProfileSnap.data();
+                    savedName = profile.name || '';
+                    lastRoomCode = profile.lastRoomCode || '';
+                    if (savedName) {
+                        document.getElementById('input-user-name').value = savedName;
+                    }
+                }
+
+                if (roomFromUrl) {
+                    document.getElementById('input-room-code').value = roomFromUrl;
+                    switchLandingTab('join');
+                    if (savedName) {
+                        await enterRoom(roomFromUrl, savedName);
+                    } else {
+                        showLandingView();
+                        showToast(`Bạn được mời vào phòng ${roomFromUrl}. Hãy nhập tên để tham gia!`, 'info');
+                    }
+                } else if (lastRoomCode && savedName) {
+                    const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', lastRoomCode);
+                    const roomSnap = await getDoc(roomRef);
+                    if (roomSnap.exists()) {
+                        await enterRoom(lastRoomCode, savedName);
+                    } else {
+                        showLandingView();
+                    }
+                } else {
+                    showLandingView();
+                }
+            } catch (error) {
+                console.error("Lỗi khởi tạo:", error);
+                showToast('Lỗi kết nối: ' + error.message, 'error');
+                showLandingView();
+            } finally {
+                document.getElementById('loading-screen').classList.add('hidden');
+            }
+        }
+
+        async function saveUserSessionProfile(name, roomCode) {
+            if (!currentUser || isLocalFallback) return;
+            try {
+                const userProfileRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'profile', 'info');
+                await setDoc(userProfileRef, {
+                    name: name,
+                    lastRoomCode: roomCode,
+                    updatedAt: serverTimestamp()
+                }, { merge: true });
+            } catch (err) {
+                console.error("Lỗi lưu phiên:", err);
+            }
+        }
+
+        function generateRoomCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = '';
+            for (let i = 0; i < 6; i++) {
+                code += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return code;
+        }
+
+        window.handleCreateRoom = async function() {
+            const userName = document.getElementById('input-user-name').value.trim();
+            const roomName = document.getElementById('input-room-name').value.trim();
+
+            if (!userName) {
+                showToast('Vui lòng nhập tên hiển thị của bạn trước!', 'warning');
+                document.getElementById('input-user-name').focus();
+                return;
+            }
+            if (!roomName) {
+                showToast('Vui lòng đặt tên cho nhóm học tập!', 'warning');
+                document.getElementById('input-room-name').focus();
+                return;
+            }
+
+            const newCode = generateRoomCode();
+            if (isServerlessMode) {
+                enterServerlessRoom(newCode, roomName, userName);
+                showToast(`Đã tạo nhóm "${roomName}"! Bấm "Gửi Link Đồng Bộ Nhóm" ở góc trên để mời bạn bè.`, 'success');
+                return;
+            }
+
+            document.getElementById('loading-screen').classList.remove('hidden');
+            try {
+                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', newCode);
+                await setDoc(roomRef, {
+                    code: newCode,
+                    name: roomName,
+                    createdBy: currentUser.uid,
+                    createdAt: serverTimestamp()
+                });
+
+                await enterRoom(newCode, userName);
+                showToast(`Đã tạo nhóm "${roomName}" thành công!`, 'success');
+            } catch (error) {
+                showToast('Không thể tạo nhóm: ' + error.message, 'error');
+            } finally {
+                document.getElementById('loading-screen').classList.add('hidden');
+            }
+        };
+
+        window.handleJoinRoom = async function() {
+            const userName = document.getElementById('input-user-name').value.trim();
+            const roomCode = document.getElementById('input-room-code').value.trim().toUpperCase();
+
+            if (!userName) {
+                showToast('Vui lòng nhập tên hiển thị của bạn!', 'warning');
+                document.getElementById('input-user-name').focus();
+                return;
+            }
+            if (!roomCode) {
+                showToast('Vui lòng nhập mã phòng (Room Code)!', 'warning');
+                document.getElementById('input-room-code').focus();
+                return;
+            }
+
+            if (isServerlessMode) {
+                const storageKey = `st_room_${roomCode}`;
+                const existing = JSON.parse(localStorage.getItem(storageKey) || 'null');
+                enterServerlessRoom(roomCode, existing?.r?.name || `Nhóm ${roomCode}`, userName);
+                showToast(`Đã tham gia nhóm thành công!`, 'success');
+                return;
+            }
+
+            document.getElementById('loading-screen').classList.remove('hidden');
+            try {
+                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomCode);
+                const roomSnap = await getDoc(roomRef);
+
+                if (!roomSnap.exists()) {
+                    showToast(`Không tìm thấy nhóm có mã "${roomCode}". Vui lòng kiểm tra lại!`, 'error');
+                    document.getElementById('loading-screen').classList.add('hidden');
+                    return;
+                }
+
+                await enterRoom(roomCode, userName);
+                showToast(`Đã tham gia nhóm thành công!`, 'success');
+            } catch (error) {
+                showToast('Lỗi khi tham gia nhóm: ' + error.message, 'error');
+            } finally {
+                document.getElementById('loading-screen').classList.add('hidden');
+            }
+        };
+
+        function enterServerlessRoom(roomCode, roomName, userName) {
+            localStorage.setItem('st_user_name', userName);
+            localStorage.setItem('st_last_room', roomCode);
+
+            currentRoomCode = roomCode;
+            const storageKey = `st_room_${roomCode}`;
+            const savedData = JSON.parse(localStorage.getItem(storageKey) || '{"r":null,"m":{},"p":[]}');
+            
+            currentRoomData = savedData.r || { code: roomCode, name: roomName };
+            membersMap = savedData.m || {};
+            pinnedMeetings = savedData.p || [];
+
+            if (!membersMap[currentUser.uid]) {
+                membersMap[currentUser.uid] = { uid: currentUser.uid, name: userName, subjects: [], busySlots: [], ts: Date.now() };
+            } else {
+                membersMap[currentUser.uid].name = userName;
+                membersMap[currentUser.uid].ts = Date.now();
+            }
+            syncServerlessState();
+
+            document.getElementById('header-room-name').textContent = currentRoomData.name;
+            document.getElementById('header-room-code').textContent = roomCode;
+            document.getElementById('header-user-name').textContent = userName;
+            document.getElementById('landing-view').classList.add('hidden');
+            document.getElementById('dashboard-view').classList.remove('hidden');
+            refreshAllUI();
+        }
+
+        function syncServerlessState() {
+            if (!isServerlessMode || !currentRoomCode) return;
+            if (membersMap[currentUser.uid]) {
+                membersMap[currentUser.uid].ts = Date.now();
+            }
+            localStorage.setItem(`st_room_${currentRoomCode}`, JSON.stringify({
+                r: currentRoomData,
+                m: membersMap,
+                p: pinnedMeetings
+            }));
+            try {
+                if (window.location.protocol !== 'blob:') {
+                    const encoded = encodeRoomStateToHash();
+                    if (encoded) {
+                        window.history.replaceState(null, '', `${window.location.pathname}?room=${currentRoomCode}#data=${encoded}`);
+                    }
+                }
+            } catch (e) {}
+            refreshAllUI();
+        }
+
+        function syncLocalFallback() {
+            if (!isLocalFallback || !currentRoomCode) return;
+            localStorage.setItem(`st_room_${currentRoomCode}`, JSON.stringify({
+                members: membersMap,
+                meetings: pinnedMeetings
+            }));
+            refreshAllUI();
+        }
+
+        function refreshAllUI() {
+            document.getElementById('header-member-count').textContent = `${Object.keys(membersMap).length} thành viên`;
+            renderSubjectsTab();
+            renderPersonalScheduleGrid();
+            updateSubjectFilterDropdown();
+            renderOptimizationView();
+            renderPinnedMeetings();
+        }
+
+        async function enterRoom(roomCode, userName) {
+            if (!currentUser) return;
+            currentRoomCode = roomCode;
+
+            try {
+                if (window.location.protocol !== 'blob:') {
+                    const newUrl = `${window.location.pathname}?room=${roomCode}`;
+                    window.history.replaceState({ path: newUrl }, '', newUrl);
+                }
+            } catch (e) {}
+
+            const memberRef = doc(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_members`, currentUser.uid);
+            const memberSnap = await getDoc(memberRef);
+
+            if (memberSnap.exists()) {
+                await updateDoc(memberRef, {
+                    name: userName,
+                    updatedAt: serverTimestamp()
+                });
+            } else {
+                await setDoc(memberRef, {
+                    uid: currentUser.uid,
+                    name: userName,
+                    subjects: [],
+                    busySlots: [],
+                    joinedAt: serverTimestamp(),
+                    updatedAt: serverTimestamp()
+                });
+            }
+
+            await saveUserSessionProfile(userName, roomCode);
+
+            if (unsubRoom) unsubRoom();
+            if (unsubMembers) unsubMembers();
+            if (unsubMeetings) unsubMeetings();
+
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomCode);
+            unsubRoom = onSnapshot(roomRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    currentRoomData = docSnap.data();
+                    document.getElementById('header-room-name').textContent = currentRoomData.name;
+                    document.getElementById('header-room-code').textContent = currentRoomData.code;
+                }
+            });
+
+            const membersColRef = collection(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_members`);
+            unsubMembers = onSnapshot(membersColRef, (snapshot) => {
+                membersMap = {};
+                snapshot.forEach((docSnap) => {
+                    membersMap[docSnap.id] = docSnap.data();
+                });
+
+                const me = membersMap[currentUser.uid];
+                if (me) {
+                    document.getElementById('header-user-name').textContent = me.name;
+                }
+
+                document.getElementById('header-member-count').textContent = `${Object.keys(membersMap).length} thành viên`;
+                renderSubjectsTab();
+                renderPersonalScheduleGrid();
+                updateSubjectFilterDropdown();
+                renderOptimizationView();
+            });
+
+            const meetingsColRef = collection(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_meetings`);
+            unsubMeetings = onSnapshot(meetingsColRef, (snapshot) => {
+                pinnedMeetings = [];
+                snapshot.forEach((docSnap) => {
+                    pinnedMeetings.push({ id: docSnap.id, ...docSnap.data() });
+                });
+                pinnedMeetings.sort((a, b) => {
+                    const dayIdxA = DAYS.findIndex(d => d.id === a.dayId);
+                    const dayIdxB = DAYS.findIndex(d => d.id === b.dayId);
+                    if (dayIdxA !== dayIdxB) return dayIdxA - dayIdxB;
+                    return SHIFTS.findIndex(s => s.id === a.shiftId) - SHIFTS.findIndex(s => s.id === b.shiftId);
+                });
+                renderPinnedMeetings();
+            });
+
+            document.getElementById('landing-view').classList.add('hidden');
+            document.getElementById('dashboard-view').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        window.leaveRoom = async function() {
+            if (unsubRoom) unsubRoom();
+            if (unsubMembers) unsubMembers();
+            if (unsubMeetings) unsubMeetings();
+            
+            currentRoomCode = null;
+            membersMap = {};
+            pinnedMeetings = [];
+            localStorage.removeItem('st_last_room');
+
+            try {
+                if (window.location.protocol !== 'blob:') {
+                    window.history.replaceState({}, '', window.location.pathname);
+                }
+            } catch (e) {}
+
+            if (currentUser && !isServerlessMode) {
+                const userProfileRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'profile', 'info');
+                await setDoc(userProfileRef, { lastRoomCode: '' }, { merge: true });
+            }
+
+            showLandingView();
+            showToast('Bạn đã rời khỏi phòng học nhóm.', 'info');
+        };
+
+        window.handleAddSubject = async function(e) {
+            e.preventDefault();
+            if (!currentUser || !currentRoomCode) return;
+
+            const input = document.getElementById('input-new-subject');
+            const rawSubject = input.value.trim();
+            if (!rawSubject) return;
+
+            const formattedSubject = rawSubject.charAt(0).toUpperCase() + rawSubject.slice(1);
+            await addSubjectToUser(formattedSubject);
+            input.value = '';
+        };
+
+        window.addSubjectToUser = async function(subjectName) {
+            if (!currentUser || !currentRoomCode) return;
+            const me = membersMap[currentUser.uid];
+            if (!me) return;
+
+            const currentSubjects = me.subjects || [];
+            if (currentSubjects.some(s => s.toLowerCase() === subjectName.toLowerCase())) {
+                showToast(`Bạn đã thêm môn "${subjectName}" rồi!`, 'warning');
+                return;
+            }
+
+            const updatedSubjects = [...currentSubjects, subjectName];
+            if (isServerlessMode) {
+                me.subjects = updatedSubjects;
+                syncServerlessState();
+                showToast(`Đã thêm môn: ${subjectName}`, 'success');
+                return;
+            }
+
+            try {
+                const memberRef = doc(db, 'artifacts', appId, 'public', 'data', `room_${currentRoomCode}_members`, currentUser.uid);
+                await updateDoc(memberRef, {
+                    subjects: updatedSubjects,
+                    updatedAt: serverTimestamp()
+                });
+                showToast(`Đã thêm môn: ${subjectName}`, 'success');
+            } catch (err) {
+                showToast('Lỗi khi thêm môn học: ' + err.message, 'error');
+            }
+        };
+
+        window.removeSubjectFromUser = async function(subjectName) {
+            if (!currentUser || !currentRoomCode) return;
+            const me = membersMap[currentUser.uid];
+            if (!me) return;
+
+            const updatedSubjects = (me.subjects || []).filter(s => s !== subjectName);
+            if (isServerlessMode) {
+                me.subjects = updatedSubjects;
+                syncServerlessState();
+                showToast(`Đã xóa môn: ${subjectName}`, 'info');
+                return;
+            }
+
+            try {
+                const memberRef = doc(db, 'artifacts', appId, 'public', 'data', `room_${currentRoomCode}_members`, currentUser.uid);
+                await updateDoc(memberRef, {
+                    subjects: updatedSubjects,
+                    updatedAt: serverTimestamp()
+                });
+                showToast(`Đã xóa môn: ${subjectName}`, 'info');
+            } catch (err) {
+                showToast('Lỗi khi xóa môn học: ' + err.message, 'error');
+            }
+        };
+
+        function renderSubjectsTab() {
+            if (!currentUser) return;
+            const me = membersMap[currentUser.uid] || { subjects: [] };
+            const mySubjects = me.subjects || [];
+
+            document.getElementById('my-subject-count').textContent = `${mySubjects.length} môn`;
+            const mySubjectsContainer = document.getElementById('my-subjects-list');
+            
+            if (mySubjects.length === 0) {
+                mySubjectsContainer.innerHTML = `
+                    <div class="w-full py-6 text-center border-2 border-dashed border-slate-200 rounded-xl text-slate-400 text-xs">
+                        Chưa có môn học nào. Hãy nhập môn học của bạn ở ô phía trên!
+                    </div>
+                `;
+            } else {
+                mySubjectsContainer.innerHTML = mySubjects.map(sub => `
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm font-medium bg-indigo-50 text-indigo-700 border border-indigo-200">
+                        <span>${escapeHtml(sub)}</span>
+                        <button onclick="removeSubjectFromUser('${escapeAttr(sub)}')" class="p-0.5 hover:bg-indigo-200 rounded-full text-indigo-500 hover:text-indigo-800 transition-colors" title="Xóa môn này">
+                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </span>
+                `).join('');
+            }
+
+            const subjectGroups = {};
+            Object.values(membersMap).forEach(member => {
+                (member.subjects || []).forEach(sub => {
+                    const key = sub.trim().toLowerCase();
+                    if (!subjectGroups[key]) {
+                        subjectGroups[key] = { displayName: sub.trim(), members: [] };
+                    }
+                    subjectGroups[key].members.push({ uid: member.uid, name: member.name });
+                });
+            });
+
+            const mySubjectKeys = new Set(mySubjects.map(s => s.trim().toLowerCase()));
+            const suggestedSubjects = Object.entries(subjectGroups)
+                .filter(([key, _]) => !mySubjectKeys.has(key))
+                .map(([_, group]) => group.displayName);
+
+            const suggestBox = document.getElementById('suggested-subjects-box');
+            const suggestList = document.getElementById('suggested-subjects-list');
+            if (suggestedSubjects.length > 0) {
+                suggestBox.classList.remove('hidden');
+                suggestList.innerHTML = suggestedSubjects.map(sub => `
+                    <button onclick="addSubjectToUser('${escapeAttr(sub)}')" class="px-2.5 py-1 bg-white hover:bg-indigo-600 text-indigo-700 hover:text-white text-xs font-medium rounded-lg border border-indigo-200 shadow-2xs transition-all flex items-center gap-1">
+                        <i data-lucide="plus" class="w-3 h-3"></i>
+                        <span>${escapeHtml(sub)}</span>
+                    </button>
+                `).join('');
+            } else {
+                suggestBox.classList.add('hidden');
+            }
+
+            const membersListContainer = document.getElementById('members-list');
+            membersListContainer.innerHTML = Object.values(membersMap).map(m => {
+                const isMe = m.uid === currentUser.uid;
+                const subCount = (m.subjects || []).length;
+                const busyCount = (m.busySlots || []).length;
+                return `
+                    <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-9 h-9 rounded-full ${isMe ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-700'} font-bold text-sm flex items-center justify-center shrink-0">
+                                ${escapeHtml(m.name.charAt(0).toUpperCase())}
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-sm font-semibold text-slate-800 truncate">
+                                    ${escapeHtml(m.name)} ${isMe ? '<span class="text-xs font-normal text-indigo-600">(Bạn)</span>' : ''}
+                                </p>
+                                <p class="text-xs text-slate-500">
+                                    ${subCount} môn học • ${busyCount > 0 ? `Bận ${busyCount} ca` : 'Chưa báo giờ bận'}
+                                </p>
+                            </div>
+                        </div>
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" title="Đang trực tuyến"></span>
+                    </div>
+                `;
+            }).join('');
+
+            const commonSubjects = Object.values(subjectGroups)
+                .filter(g => g.members.length >= 2)
+                .sort((a, b) => b.members.length - a.members.length);
+
+            document.getElementById('badge-common-subjects').textContent = commonSubjects.length;
+            const commonContainer = document.getElementById('common-subjects-container');
+
+            if (commonSubjects.length === 0) {
+                commonContainer.innerHTML = `
+                    <div class="py-12 px-4 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+                        <div class="w-12 h-12 bg-white text-slate-400 rounded-full flex items-center justify-center mx-auto mb-3 shadow-xs">
+                            <i data-lucide="book-open-check" class="w-6 h-6"></i>
+                        </div>
+                        <h4 class="text-sm font-bold text-slate-700">Chưa có môn học chung nào</h4>
+                        <p class="text-xs text-slate-500 max-w-sm mx-auto mt-1">
+                            Khi có từ 2 thành viên trở lên nhập trùng tên một môn học, hệ thống sẽ tự động ghép nhóm và hiển thị tại đây.
+                        </p>
+                    </div>
+                `;
+            } else {
+                commonContainer.innerHTML = commonSubjects.map(group => {
+                    const amIInGroup = group.members.some(m => m.uid === currentUser.uid);
+                    return `
+                        <div class="p-4 rounded-2xl border ${amIInGroup ? 'border-indigo-200 bg-indigo-50/30' : 'border-slate-200 bg-white'} hover:shadow-md transition-all">
+                            <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+                                <div class="flex items-center gap-2.5">
+                                    <div class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
+                                        <i data-lucide="book-marked" class="w-5 h-5"></i>
+                                    </div>
+                                    <div>
+                                        <h4 class="text-base font-bold text-slate-900">${escapeHtml(group.displayName)}</h4>
+                                        <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                                            ${group.members.length} thành viên học chung
+                                        </span>
+                                    </div>
+                                </div>
+                                <button onclick="jumpToOptimizeSubject('${escapeAttr(group.displayName)}')" 
+                                    class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl shadow-xs flex items-center gap-1.5 transition-all">
+                                    <i data-lucide="calendar-search" class="w-3.5 h-3.5"></i>
+                                    <span>Tìm giờ họp môn này</span>
+                                </button>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100">
+                                <span class="text-xs text-slate-400 mr-1">Thành viên:</span>
+                                ${group.members.map(m => `
+                                    <span class="px-2.5 py-1 rounded-lg text-xs font-medium ${m.uid === currentUser.uid ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}">
+                                        ${escapeHtml(m.name)}
+                                    </span>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            lucide.createIcons();
+        }
+
+        window.jumpToOptimizeSubject = function(subjectName) {
+            switchMainTab('optimize');
+            const select = document.getElementById('filter-subject-select');
+            const targetKey = subjectName.trim().toLowerCase();
+            for (let i = 0; i < select.options.length; i++) {
+                if (select.options[i].value.toLowerCase() === targetKey) {
+                    select.selectedIndex = i;
+                    break;
+                }
+            }
+            renderOptimizationView();
+        };
+
+        function renderPersonalScheduleGrid() {
+            if (!currentUser) return;
+            const me = membersMap[currentUser.uid] || { busySlots: [] };
+            const busySet = new Set(me.busySlots || []);
+
+            const tbody = document.getElementById('personal-schedule-tbody');
+            tbody.innerHTML = SHIFTS.map(shift => {
+                const cellsHtml = DAYS.map(day => {
+                    const slotId = `${day.id}_${shift.id}`;
+                    const isBusy = busySet.has(slotId);
+                    
+                    return `
+                        <td class="p-1.5">
+                            <button onclick="toggleBusySlot('${slotId}')" 
+                                class="schedule-cell w-full py-3 px-2 rounded-xl border text-xs font-bold flex flex-col items-center justify-center gap-1 cursor-pointer
+                                ${isBusy 
+                                    ? 'bg-rose-500 border-rose-600 text-white shadow-sm hover:bg-rose-600' 
+                                    : 'bg-emerald-50/70 border-emerald-200 text-emerald-700 hover:bg-emerald-100'
+                                }">
+                                <i data-lucide="${isBusy ? 'x-circle' : 'check'}" class="w-4 h-4"></i>
+                                <span>${isBusy ? 'BẬN' : 'Rảnh'}</span>
+                            </button>
+                        </td>
+                    `;
+                }).join('');
+
+                return `
+                    <tr class="hover:bg-slate-50/50">
+                        <td class="p-3 bg-slate-50/70 border-r border-slate-100">
+                            <div class="font-bold text-xs sm:text-sm text-slate-800">${shift.name}</div>
+                            <div class="text-xs text-slate-500 font-medium">${shift.time}</div>
+                        </td>
+                        ${cellsHtml}
+                    </tr>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        window.toggleBusySlot = async function(slotId) {
+            if (!currentUser || !currentRoomCode) return;
+            const me = membersMap[currentUser.uid];
+            if (!me) return;
+
+            let busySlots = [...(me.busySlots || [])];
+            if (busySlots.includes(slotId)) {
+                busySlots = busySlots.filter(id => id !== slotId);
+            } else {
+                busySlots.push(slotId);
+            }
+
+            if (isServerlessMode) {
+                me.busySlots = busySlots;
+                syncServerlessState();
+                return;
+            }
+
+            try {
+                const memberRef = doc(db, 'artifacts', appId, 'public', 'data', `room_${currentRoomCode}_members`, currentUser.uid);
+                await updateDoc(memberRef, {
+                    busySlots: busySlots,
+                    updatedAt: serverTimestamp()
+                });
+            } catch (err) {
+                showToast('Lỗi cập nhật lịch bận: ' + err.message, 'error');
+            }
+        };
+
+        window.clearMyBusySlots = async function() {
+            if (!currentUser || !currentRoomCode) return;
+            if (isServerlessMode) {
+                membersMap[currentUser.uid].busySlots = [];
+                syncServerlessState();
+                showToast('Đã đặt lại toàn bộ lịch tuần thành RẢNH!', 'success');
+                return;
+            }
+
+            try {
+                const memberRef = doc(db, 'artifacts', appId, 'public', 'data', `room_${currentRoomCode}_members`, currentUser.uid);
+                await updateDoc(memberRef, {
+                    busySlots: [],
+                    updatedAt: serverTimestamp()
+                });
+                showToast('Đã đặt lại toàn bộ lịch tuần thành RẢNH!', 'success');
+            } catch (err) {
+                showToast('Lỗi đặt lại lịch: ' + err.message, 'error');
+            }
+        };
+
+        function updateSubjectFilterDropdown() {
+            const select = document.getElementById('filter-subject-select');
+            const currentVal = select.value;
+
+            const uniqueSubjects = new Map();
+            Object.values(membersMap).forEach(m => {
+                (m.subjects || []).forEach(sub => {
+                    const key = sub.trim().toLowerCase();
+                    if (!uniqueSubjects.has(key)) {
+                        uniqueSubjects.set(key, { name: sub.trim(), count: 0 });
+                    }
+                    uniqueSubjects.get(key).count += 1;
+                });
+            });
+
+            let optionsHtml = `<option value="ALL">👥 Tất cả thành viên trong phòng (${Object.keys(membersMap).length} người)</option>`;
+            const sortedSubjects = Array.from(uniqueSubjects.entries()).sort((a, b) => b[1].count - a[1].count);
+
+            sortedSubjects.forEach(([key, info]) => {
+                optionsHtml += `<option value="${escapeAttr(info.name)}">📚 Môn: ${escapeHtml(info.name)} (${info.count} người học)</option>`;
+            });
+
+            select.innerHTML = optionsHtml;
+            for (let i = 0; i < select.options.length; i++) {
+                if (select.options[i].value.toLowerCase() === currentVal.toLowerCase()) {
+                    select.selectedIndex = i;
+                    break;
+                }
+            }
+        }
+
+        window.renderOptimizationView = function() {
+            const filterVal = document.getElementById('filter-subject-select').value;
+            const allMembers = Object.values(membersMap);
+
+            let targetMembers = filterVal === 'ALL'
+                ? allMembers
+                : allMembers.filter(m => (m.subjects || []).some(s => s.trim().toLowerCase() === filterVal.trim().toLowerCase()));
+
+            document.getElementById('filtered-member-count').textContent = targetMembers.length;
+            document.getElementById('filtered-members-pills').innerHTML = targetMembers.map(m => `
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
+                    ${escapeHtml(m.name)}
+                </span>
+            `).join('');
+
+            const totalCount = targetMembers.length;
+            if (totalCount === 0) {
+                document.getElementById('golden-slots-container').innerHTML = `<p class="text-sm text-slate-500 col-span-full">Chưa có thành viên nào trong nhóm lọc này.</p>`;
+                document.getElementById('group-heatmap-tbody').innerHTML = '';
+                return;
+            }
+
+            const allSlotsStats = [];
+            SHIFTS.forEach(shift => {
+                DAYS.forEach(day => {
+                    const slotId = `${day.id}_${shift.id}`;
+                    const freeMembers = targetMembers.filter(m => !(m.busySlots || []).includes(slotId));
+                    const busyMembers = targetMembers.filter(m => (m.busySlots || []).includes(slotId));
+
+                    allSlotsStats.push({
+                        slotId, day, shift, freeMembers, busyMembers,
+                        freeCount: freeMembers.length,
+                        ratio: freeMembers.length / totalCount
+                    });
+                });
+            });
+
+            const sortedBestSlots = [...allSlotsStats]
+                .filter(s => s.freeCount > 0)
+                .sort((a, b) => b.freeCount - a.freeCount)
+                .slice(0, 6);
+
+            const goldenContainer = document.getElementById('golden-slots-container');
+            if (sortedBestSlots.length === 0) {
+                goldenContainer.innerHTML = `<p class="text-sm text-rose-500 col-span-full">Tất cả khung giờ đều có người bận!</p>`;
+            } else {
+                goldenContainer.innerHTML = sortedBestSlots.map((slot, index) => {
+                    const isPerfect = slot.freeCount === totalCount;
+                    return `
+                        <div class="p-4 rounded-2xl border ${isPerfect ? 'border-emerald-300 bg-emerald-50/40' : 'border-slate-200 bg-white'} flex flex-col justify-between gap-3 hover:shadow-md transition-all">
+                            <div>
+                                <div class="flex items-center justify-between gap-2 mb-2">
+                                    <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${isPerfect ? 'bg-emerald-600 text-white' : 'bg-indigo-100 text-indigo-800'}">
+                                        ${isPerfect ? '🌟 GIỜ VÀNG (100% RẢNH)' : `Top #${index + 1} • ${slot.freeCount}/${totalCount} rảnh`}
+                                    </span>
+                                    <span class="text-xs font-bold text-slate-400">${slot.day.label}</span>
+                                </div>
+                                <h4 class="text-base font-bold text-slate-900">${slot.day.label} • ${slot.shift.name} (${slot.shift.time})</h4>
+                                <p class="text-xs text-slate-600 mt-1.5 line-clamp-2">
+                                    <span class="font-semibold text-emerald-700">Rảnh:</span> ${slot.freeMembers.map(m => escapeHtml(m.name)).join(', ')}
+                                </p>
+                                ${slot.busyMembers.length > 0 ? `
+                                    <p class="text-xs text-rose-500 mt-1 line-clamp-1">
+                                        <span class="font-semibold">Bận:</span> ${slot.busyMembers.map(m => escapeHtml(m.name)).join(', ')}
+                                    </p>
+                                ` : ''}
+                            </div>
+                            <button onclick="openSlotDetailModal('${slot.day.id}', '${slot.shift.id}')" 
+                                class="w-full py-2 px-3 bg-white hover:bg-indigo-600 text-indigo-700 hover:text-white border border-indigo-200 text-xs font-semibold rounded-xl transition-all flex items-center justify-center gap-1.5">
+                                <i data-lucide="pin" class="w-3.5 h-3.5"></i>
+                                <span>Xem & Chốt Lịch Này</span>
+                            </button>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            const heatmapTbody = document.getElementById('group-heatmap-tbody');
+            heatmapTbody.innerHTML = SHIFTS.map(shift => {
+                const cellsHtml = DAYS.map(day => {
+                    const stat = allSlotsStats.find(s => s.day.id === day.id && s.shift.id === shift.id);
+                    const { freeCount, ratio } = stat;
+
+                    let cellStyle = 'bg-slate-100 text-slate-400 border-slate-200 hover:bg-slate-200';
+                    if (ratio === 1) {
+                        cellStyle = 'bg-emerald-500 text-white border-emerald-600 shadow-xs hover:bg-emerald-600 font-extrabold';
+                    } else if (ratio >= 0.7) {
+                        cellStyle = 'bg-emerald-200 text-emerald-900 border-emerald-300 hover:bg-emerald-300 font-bold';
+                    } else if (ratio >= 0.4) {
+                        cellStyle = 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100 font-semibold';
+                    }
+
+                    return `
+                        <td class="p-1.5">
+                            <button onclick="openSlotDetailModal('${day.id}', '${shift.id}')" 
+                                class="schedule-cell w-full py-3 px-2 rounded-xl border text-xs flex flex-col items-center justify-center gap-0.5 cursor-pointer ${cellStyle}">
+                                <span>${freeCount}/${totalCount}</span>
+                                <span class="text-[10px] opacity-85">${ratio === 1 ? 'Tất cả rảnh' : 'rảnh'}</span>
+                            </button>
+                        </td>
+                    `;
+                }).join('');
+
+                return `
+                    <tr>
+                        <td class="p-3 bg-slate-50/70 border-r border-slate-100">
+                            <div class="font-bold text-xs sm:text-sm text-slate-800">${shift.name}</div>
+                            <div class="text-xs text-slate-500 font-medium">${shift.time}</div>
+                        </td>
+                        ${cellsHtml}
+                    </tr>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        };
+
+        window.openSlotDetailModal = function(dayId, shiftId) {
+            const filterVal = document.getElementById('filter-subject-select').value;
+            const allMembers = Object.values(membersMap);
+            let targetMembers = filterVal === 'ALL'
+                ? allMembers
+                : allMembers.filter(m => (m.subjects || []).some(s => s.trim().toLowerCase() === filterVal.trim().toLowerCase()));
+
+            const dayObj = DAYS.find(d => d.id === dayId);
+            const shiftObj = SHIFTS.find(s => s.id === shiftId);
+            const slotId = `${dayId}_${shiftId}`;
+
+            const freeMembers = targetMembers.filter(m => !(m.busySlots || []).includes(slotId));
+            const busyMembers = targetMembers.filter(m => (m.busySlots || []).includes(slotId));
+
+            selectedSlotForModal = {
+                dayId, shiftId,
+                subjectFilter: filterVal === 'ALL' ? 'Cả nhóm' : filterVal
+            };
+
+            document.getElementById('modal-slot-title').textContent = `${dayObj.label} • ${shiftObj.name} (${shiftObj.time})`;
+            document.getElementById('modal-free-count').textContent = freeMembers.length;
+            document.getElementById('modal-busy-count').textContent = busyMembers.length;
+
+            document.getElementById('modal-free-list').innerHTML = freeMembers.length > 0
+                ? freeMembers.map(m => `<span class="px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-xs font-semibold">${escapeHtml(m.name)}</span>`).join('')
+                : `<span class="text-xs text-slate-400 italic">Không có ai rảnh</span>`;
+
+            document.getElementById('modal-busy-list').innerHTML = busyMembers.length > 0
+                ? busyMembers.map(m => `<span class="px-2.5 py-1 bg-rose-50 text-rose-700 border border-rose-200 rounded-lg text-xs font-semibold">${escapeHtml(m.name)}</span>`).join('')
+                : `<span class="text-xs text-emerald-600 font-medium">Tuyệt vời! Không có ai bận khung giờ này.</span>`;
+
+            document.getElementById('input-meeting-note').value = filterVal === 'ALL' ? 'Họp nhóm chung' : `Họp nhóm môn ${filterVal}`;
+            document.getElementById('slot-detail-modal').classList.remove('hidden');
+            lucide.createIcons();
+        };
+
+        window.closeSlotModal = function() {
+            document.getElementById('slot-detail-modal').classList.add('hidden');
+            selectedSlotForModal = null;
+        };
+
+        window.confirmPinMeeting = async function() {
+            if (!selectedSlotForModal || !currentRoomCode || !currentUser) return;
+            const note = document.getElementById('input-meeting-note').value.trim();
+            if (!note) {
+                showToast('Vui lòng nhập nội dung cuộc họp!', 'warning');
+                return;
+            }
+
+            const me = membersMap[currentUser.uid];
+            const meetingDocId = `${selectedSlotForModal.dayId}_${selectedSlotForModal.shiftId}_${Date.now()}`;
+
+            if (isServerlessMode) {
+                pinnedMeetings.push({
+                    id: meetingDocId,
+                    dayId: selectedSlotForModal.dayId,
+                    shiftId: selectedSlotForModal.shiftId,
+                    note: note,
+                    subjectFilter: selectedSlotForModal.subjectFilter,
+                    createdBy: me ? me.name : 'Thành viên'
+                });
+                syncServerlessState();
+                closeSlotModal();
+                showToast('Đã chốt lịch họp lên Bảng thông báo của nhóm!', 'success');
+                return;
+            }
+
+            try {
+                const meetingRef = doc(db, 'artifacts', appId, 'public', 'data', `room_${currentRoomCode}_meetings`, meetingDocId);
+                await setDoc(meetingRef, {
+                    dayId: selectedSlotForModal.dayId,
+                    shiftId: selectedSlotForModal.shiftId,
+                    note: note,
+                    subjectFilter: selectedSlotForModal.subjectFilter,
+                    createdBy: me ? me.name : 'Thành viên',
+                    createdAt: serverTimestamp()
+                });
+                closeSlotModal();
+                showToast('Đã chốt lịch họp lên Bảng thông báo của nhóm!', 'success');
+            } catch (err) {
+                showToast('Lỗi chốt lịch họp: ' + err.message, 'error');
+            }
+        };
+
+        window.deletePinnedMeeting = async function(meetingId) {
+            if (!currentRoomCode) return;
+            if (isServerlessMode) {
+                pinnedMeetings = pinnedMeetings.filter(m => m.id !== meetingId);
+                syncServerlessState();
+                showToast('Đã gỡ lịch họp khỏi bảng thông báo.', 'info');
+                return;
+            }
+
+            try {
+                const meetingRef = doc(db, 'artifacts', appId, 'public', 'data', `room_${currentRoomCode}_meetings`, meetingId);
+                await deleteDoc(meetingRef);
+                showToast('Đã gỡ lịch họp khỏi bảng thông báo.', 'info');
+            } catch (err) {
+                showToast('Lỗi khi xóa lịch họp: ' + err.message, 'error');
+            }
+        };
+
+        function renderPinnedMeetings() {
+            const banner = document.getElementById('pinned-meetings-banner');
+            const list = document.getElementById('pinned-meetings-list');
+            const badge = document.getElementById('badge-pinned-meetings');
+
+            badge.textContent = pinnedMeetings.length;
+            if (pinnedMeetings.length === 0) {
+                banner.classList.add('hidden');
+                return;
+            }
+
+            banner.classList.remove('hidden');
+            list.innerHTML = pinnedMeetings.map(m => {
+                const dayObj = DAYS.find(d => d.id === m.dayId) || { label: m.dayId };
+                const shiftObj = SHIFTS.find(s => s.id === m.shiftId) || { name: m.shiftId, time: '' };
+
+                return `
+                    <div class="bg-white/90 border border-amber-200 rounded-xl p-3.5 flex items-start justify-between gap-2 shadow-2xs">
+                        <div>
+                            <div class="flex items-center gap-1.5 text-xs font-bold text-amber-800">
+                                <span class="px-2 py-0.5 bg-amber-100 rounded-md">${dayObj.label}</span>
+                                <span>${shiftObj.name} (${shiftObj.time})</span>
+                            </div>
+                            <p class="text-sm font-bold text-slate-900 mt-1">${escapeHtml(m.note)}</p>
+                            <p class="text-[11px] text-slate-500 mt-1">Chốt bởi: ${escapeHtml(m.createdBy)}</p>
+                        </div>
+                        <button onclick="deletePinnedMeeting('${m.id}')" title="Xóa lịch họp này" class="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        window.copyInviteLink = function() {
+            if (!currentRoomCode) return;
+            const isLocalOrBlob = window.location.protocol === 'blob:' || window.location.protocol === 'file:';
+            let inviteUrl = '';
+            if (isLocalOrBlob) {
+                inviteUrl = `Mã phòng mời StudyTogether: ${currentRoomCode}`;
+            } else if (isServerlessMode) {
+                const encoded = encodeRoomStateToHash();
+                inviteUrl = `${window.location.origin}${window.location.pathname}?room=${currentRoomCode}#data=${encoded}`;
+            } else {
+                inviteUrl = `${window.location.origin}${window.location.pathname}?room=${currentRoomCode}`;
+            }
+            
+            const tempInput = document.createElement('input');
+            tempInput.value = inviteUrl;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            tempInput.setSelectionRange(0, 99999);
+            
+            try {
+                document.execCommand('copy');
+                if (isLocalOrBlob) {
+                    showToast(`Đã sao chép mã phòng ${currentRoomCode}!`, 'success');
+                } else {
+                    showToast(`Đã sao chép Link đồng bộ nhóm! Gửi vào Zalo/Messenger để bạn bè gộp lịch nhé.`, 'success');
+                }
+            } catch (err) {
+                showToast(`Mã phòng của bạn là: ${currentRoomCode}`, 'info');
+            }
+            document.body.removeChild(tempInput);
+        };
+
+        window.openEditProfileModal = function() {
+            if (!currentUser || !membersMap[currentUser.uid]) return;
+            document.getElementById('input-edit-name').value = membersMap[currentUser.uid].name;
+            document.getElementById('edit-profile-modal').classList.remove('hidden');
+        };
+
+        window.closeEditProfileModal = function() {
+            document.getElementById('edit-profile-modal').classList.add('hidden');
+        };
+
+        window.saveEditedProfile = async function() {
+            const newName = document.getElementById('input-edit-name').value.trim();
+            if (!newName || !currentUser || !currentRoomCode) return;
+
+            if (isServerlessMode) {
+                membersMap[currentUser.uid].name = newName;
+                localStorage.setItem('st_user_name', newName);
+                document.getElementById('header-user-name').textContent = newName;
+                syncServerlessState();
+                closeEditProfileModal();
+                showToast('Đã cập nhật tên hiển thị!', 'success');
+                return;
+            }
+
+            try {
+                const memberRef = doc(db, 'artifacts', appId, 'public', 'data', `room_${currentRoomCode}_members`, currentUser.uid);
+                await updateDoc(memberRef, {
+                    name: newName,
+                    updatedAt: serverTimestamp()
+                });
+                await saveUserSessionProfile(newName, currentRoomCode);
+                closeEditProfileModal();
+                showToast('Đã cập nhật tên hiển thị!', 'success');
+            } catch (err) {
+                showToast('Lỗi cập nhật tên: ' + err.message, 'error');
+            }
+        };
+
+        function showLandingView() {
+            document.getElementById('dashboard-view').classList.add('hidden');
+            document.getElementById('landing-view').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        window.switchLandingTab = function(tab) {
+            const btnJoin = document.getElementById('tab-btn-join');
+            const btnCreate = document.getElementById('tab-btn-create');
+            const formJoin = document.getElementById('form-join-room');
+            const formCreate = document.getElementById('form-create-room');
+
+            if (tab === 'join') {
+                btnJoin.className = 'py-2.5 text-sm font-semibold rounded-lg bg-white text-indigo-600 shadow-sm transition-all';
+                btnCreate.className = 'py-2.5 text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all';
+                formJoin.classList.remove('hidden');
+                formCreate.classList.add('hidden');
+            } else {
+                btnCreate.className = 'py-2.5 text-sm font-semibold rounded-lg bg-white text-emerald-600 shadow-sm transition-all';
+                btnJoin.className = 'py-2.5 text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all';
+                formCreate.classList.remove('hidden');
+                formJoin.classList.add('hidden');
+            }
+        };
+
+        window.switchMainTab = function(tabName) {
+            ['subjects', 'schedule', 'optimize'].forEach(t => {
+                document.getElementById(`section-${t}`).classList.add('hidden');
+                const btn = document.getElementById(`nav-tab-${t}`);
+                btn.className = 'nav-tab-btn px-3 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 whitespace-nowrap text-slate-600 hover:bg-slate-100 transition-all';
+            });
+
+            document.getElementById(`section-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`nav-tab-${tabName}`);
+            activeBtn.className = 'nav-tab-btn px-3 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 whitespace-nowrap bg-indigo-600 text-white shadow-sm transition-all';
+            
+            if (tabName === 'optimize') {
+                renderOptimizationView();
+            }
+            lucide.createIcons();
+        };
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                warning: 'bg-amber-500 text-white',
+                info: 'bg-slate-800 text-white'
+            };
+            const icons = {
+                success: 'check-circle',
+                error: 'alert-circle',
+                warning: 'alert-triangle',
+                info: 'info'
+            };
+
+            toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium pointer-events-auto transform transition-all duration-300 translate-y-2 opacity-0`;
+            toast.innerHTML = `
+                <i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0"></i>
+                <span class="flex-1">${escapeHtml(message)}</span>
+            `;
+
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function escapeAttr(str) {
+            if (!str) return '';
+            return String(str).replace(/'/g, "\\'").replace(/"/g, '&quot;');
+        }
+
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
